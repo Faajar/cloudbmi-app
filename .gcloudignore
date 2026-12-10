@@ -1,0 +1,30 @@
+# Files and directories excluded when running `gcloud app deploy`
+.gcloudignore
+.git
+.gitignore
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+
+# Local development data, secrets & tests
+local_data/
+tests/
+requirements-dev.txt
+.env
+.env.*
+*.zip
+*.json
+!package.json
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

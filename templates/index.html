@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudBMI — Kalkulator BMI + Riwayat Cloud (Google App Engine)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">CloudBMI</h1>
+          <p class="brand-subtitle">Kalkulator BMI · Google App Engine + Cloud Firestore</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="env-pill" id="envBadge" title="Status Cloud Runtime">
+          <span class="env-dot" id="envDot"></span>
+          <span id="envLabel">Memuat runtime...</span>
+        </div>
+        <div class="user-pill" title="Akun aktif">
+          <span class="user-name">{{ user.full_name }} (@{{ user.username }})</span>
+          <button id="logoutBtn" class="btn-logout" type="button">Keluar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+    <!-- Calculator + Result -->
+    <section class="calculator-grid">
+      <!-- Form Input -->
+      <div class="card">
+        <h2 class="card-title">Hitung Indeks Massa Tubuh (BMI)</h2>
+        <p class="card-subtitle">
+          Isi data singkat di bawah ini. Hasil perhitungan otomatis tersimpan ke Cloud Firestore.
+        </p>
+
+        <form id="bmiForm" class="bmi-form">
+          <div class="form-group">
+            <label for="nameInput">Nama</label>
+            <input
+              id="nameInput"
+              type="text"
+              maxlength="80"
+              placeholder="Contoh: Fajar"
+              required
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="weightInput">Berat Badan (kg)</label>
+              <input
+                id="weightInput"
+                type="number"
+                step="0.1"
+                min="10"
+                max="500"
+                placeholder="Contoh: 65"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="heightInput">Tinggi Badan (cm)</label>
+              <input
+                id="heightInput"
+                type="number"
+                step="0.1"
+                min="50"
+                max="260"
+                placeholder="Contoh: 170"
+                required
+              />
+            </div>
+          </div>
+
+          <button id="submitBtn" class="btn btn-primary btn-full" type="submit">
+            Hitung &amp; Simpan ke Cloud
+          </button>
+        </form>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card">
+        <div class="result-header">
+          <h2 class="card-title">Hasil Perhitungan</h2>
+          <span id="resultOwner" class="result-owner">Belum dihitung</span>
+        </div>
+
+        <div class="score-display">
+          <span id="bmiScore" class="score-number">--</span>
+          <span id="bmiCategory" class="badge badge-neutral">Menunggu input</span>
+        </div>
+
+        <!-- Visual BMI Scale -->
+        <div class="bmi-scale-wrapper">
+          <div class="bmi-scale">
+            <div class="scale-seg seg-under" title="Kurus (< 18.5)"></div>
+            <div class="scale-seg seg-normal" title="Normal (18.5 - 24.9)"></div>
+            <div class="scale-seg seg-over" title="Gemuk (25.0 - 29.9)"></div>
+            <div class="scale-seg seg-obese" title="Obesitas (>= 30.0)"></div>
+            <div id="scalePointer" class="scale-pointer hidden"></div>
+          </div>
+          <div class="scale-labels">
+            <span>&lt;18.5</span>
+            <span>18.5–24.9</span>
+            <span>25–29.9</span>
+            <span>&ge;30</span>
+          </div>
+        </div>
+
+        <div class="result-details">
+          <div class="detail-box">
+            <span class="detail-label">Rentang Berat Ideal</span>
+            <strong id="idealRange">-</strong>
+          </div>
+          <div class="detail-box">
+            <span class="detail-label">Rumus BMI</span>
+            <strong>BB (kg) / TB (m)&sup2;</strong>
+          </div>
+        </div>
+
+        <p id="bmiAdvice" class="advice-text">
+          Masukkan nama, berat badan, dan tinggi badan untuk melihat skor BMI dan saran kesehatan.
+        </p>
+      </div>
+    </section>
+
+    <!-- Ringkasan & Info Cloud -->
+    <section class="summary-strip" aria-label="Ringkasan Data Cloud">
+      <div class="summary-item">
+        <span class="summary-label">Total Pengecekan</span>
+        <strong id="statTotal" class="summary-value">0</strong>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">Rata-rata BMI</span>
+        <strong id="statAvg" class="summary-value">0.0</strong>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">Kategori Normal</span>
+        <strong id="statNormal" class="summary-value">0</strong>
+      </div>
+      <div class="summary-item summary-cloud">
+        <span class="summary-label">Cloud Runtime</span>
+        <strong id="cloudMeta" class="summary-meta">-</strong>
+      </div>
+    </section>
+
+    <!-- Riwayat Firestore -->
+    <section class="card history-card">
+      <div class="history-header">
+        <div>
+          <h2 class="card-title">Riwayat Cek BMI</h2>
+          <p class="card-subtitle">Data tersimpan secara persisten di database cloud (<span id="collectionName">bmi_records</span>).</p>
+        </div>
+        <span id="historyCount" class="history-count">0 data</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Berat / Tinggi</th>
+              <th>Skor BMI</th>
+              <th>Kategori</th>
+              <th>Berat Ideal</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden">
+        Belum ada riwayat pengecekan BMI. Silakan isi form di atas untuk memulai!
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>CloudBMI — Tugas Mata Kuliah Cloud Computing (Google App Engine + Firestore)</span>
+      <div class="footer-links">
+        <a href="/api/bmi" target="_blank" rel="noopener">API JSON</a>
+        <a href="/api/cloud-info" target="_blank" rel="noopener">Cloud Info</a>
+        <a href="/health" target="_blank" rel="noopener">Health</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

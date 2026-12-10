@@ -1,0 +1,29 @@
+# Konfigurasi Google App Engine Standard Environment — CloudBMI
+runtime: python312
+instance_class: F1
+
+# Gunicorn WSGI server mengikuti PORT bawaan Google App Engine
+entrypoint: gunicorn -b :$PORT --workers 2 --threads 4 --timeout 60 main:app
+
+# Auto-scaling ramah Free Tier (scale-to-zero saat tidak ada pengunjung)
+automatic_scaling:
+  min_instances: 0
+  max_instances: 2
+  target_cpu_utilization: 0.65
+
+# Di Google App Engine, penyimpanan selalu diarahkan ke Google Cloud Firestore
+env_variables:
+  STORAGE_BACKEND: "firestore"
+  FIRESTORE_COLLECTION: "bmi_records"
+
+handlers:
+  # File statis (CSS & JS) dilayani langsung oleh infrastruktur edge GAE
+  - url: /static
+    static_dir: static
+    secure: always
+    expiration: "1d"
+
+  # Semua request lainnya diarahkan ke aplikasi Flask lewat HTTPS
+  - url: /.*
+    script: auto
+    secure: always

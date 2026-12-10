@@ -1,0 +1,22 @@
+# Konfigurasi Render.com Free Web Service (Gratis 100% Tanpa Kartu Kredit)
+services:
+  - type: web
+    name: cloudbmi-app
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -b 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 main:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: STORAGE_BACKEND
+        value: firestore
+      - key: FIRESTORE_COLLECTION
+        value: bmi_records
+      - key: FIRESTORE_USERS_COLLECTION
+        value: users
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GOOGLE_CREDENTIALS_JSON
+        sync: false

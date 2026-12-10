@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — CloudBMI (Kalkulator BMI + Cloud Firestore)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="auth-body">
+  <main class="auth-shell">
+    <div class="card auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">CloudBMI</h1>
+          <p class="brand-subtitle">Kalkulator BMI · Google Cloud Firestore</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabLogin" class="auth-tab active" type="button">Masuk</button>
+        <button id="tabRegister" class="auth-tab" type="button">Daftar Akun</button>
+      </div>
+
+      <div id="authError" class="error-banner hidden" role="alert"></div>
+
+      <!-- Form Login -->
+      <form id="loginForm" class="bmi-form">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input
+            id="loginUsername"
+            type="text"
+            autocomplete="username"
+            placeholder="Masukkan username"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input
+            id="loginPassword"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Masukkan password"
+            required
+          />
+        </div>
+        <button id="loginBtn" class="btn btn-primary btn-full" type="submit">
+          Masuk ke CloudBMI
+        </button>
+      </form>
+
+      <!-- Form Register -->
+      <form id="registerForm" class="bmi-form hidden">
+        <div class="form-group">
+          <label for="regFullName">Nama Lengkap</label>
+          <input
+            id="regFullName"
+            type="text"
+            maxlength="80"
+            placeholder="Contoh: Fajar Pratama"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="regUsername">Username</label>
+          <input
+            id="regUsername"
+            type="text"
+            maxlength="30"
+            placeholder="Huruf/angka/underscore (min. 3 karakter)"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password</label>
+          <input
+            id="regPassword"
+            type="password"
+            minlength="6"
+            placeholder="Minimal 6 karakter"
+            required
+          />
+        </div>
+        <button id="registerBtn" class="btn btn-primary btn-full" type="submit">
+          Buat Akun &amp; Masuk
+        </button>
+      </form>
+
+      <!-- Demo Account Info -->
+      <div class="demo-box">
+        <div>
+          <span class="demo-title">Akun Uji Coba (Demo)</span>
+          <p class="demo-creds">
+            User: <code>{{ demo_username }}</code> &nbsp;·&nbsp; Pass: <code>{{ demo_password }}</code>
+          </p>
+        </div>
+        <button id="fillDemoBtn" class="btn btn-demo" type="button">Isi Demo</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const tabLogin = document.getElementById("tabLogin");
+      const tabRegister = document.getElementById("tabRegister");
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const authError = document.getElementById("authError");
+      const fillDemoBtn = document.getElementById("fillDemoBtn");
+
+      function showError(msg) {
+        if (!msg) {
+          authError.classList.add("hidden");
+          authError.textContent = "";
+          return;
+        }
+        authError.textContent = msg;
+        authError.classList.remove("hidden");
+      }
+
+      function switchTab(mode) {
+        showError("");
+        const isLogin = mode === "login";
+        tabLogin.classList.toggle("active", isLogin);
+        tabRegister.classList.toggle("active", !isLogin);
+        loginForm.classList.toggle("hidden", !isLogin);
+        registerForm.classList.toggle("hidden", isLogin);
+      }
+
+      tabLogin.addEventListener("click", () => switchTab("login"));
+      tabRegister.addEventListener("click", () => switchTab("register"));
+
+      fillDemoBtn.addEventListener("click", () => {
+        switchTab("login");
+        document.getElementById("loginUsername").value = "{{ demo_username }}";
+        document.getElementById("loginPassword").value = "{{ demo_password }}";
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        showError("");
+        const btn = document.getElementById("loginBtn");
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: document.getElementById("loginUsername").value.trim(),
+              password: document.getElementById("loginPassword").value,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Login gagal.");
+          window.location.href = "/";
+        } catch (err) {
+          showError(err.message);
+          btn.disabled = false;
+        }
+      });
+
+      registerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        showError("");
+        const btn = document.getElementById("registerBtn");
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              full_name: document.getElementById("regFullName").value.trim(),
+              username: document.getElementById("regUsername").value.trim(),
+              password: document.getElementById("regPassword").value,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Pendaftaran gagal.");
+          window.location.href = "/";
+        } catch (err) {
+          showError(err.message);
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
