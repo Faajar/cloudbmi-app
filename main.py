@@ -17,6 +17,7 @@ from storage import (
     create_storage,
     is_running_on_gae,
     is_running_on_render,
+    is_running_on_vercel,
 )
 
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_]{3,30}$")
@@ -70,6 +71,8 @@ def calculate_bmi(name: str, weight_kg: float, height_cm: float) -> dict[str, An
 def detect_platform_name() -> str:
     if is_running_on_gae():
         return "Google App Engine (Standard)"
+    if is_running_on_vercel():
+        return "Vercel Cloud PaaS"
     if is_running_on_render():
         return "Render Cloud PaaS"
     return "Local Development"
@@ -181,9 +184,10 @@ def create_app(storage: Any | None = None) -> Flask:
 
     @app.route("/api/cloud-info", methods=["GET"])
     def cloud_info():
-        on_cloud = is_running_on_gae() or is_running_on_render()
+        on_cloud = is_running_on_gae() or is_running_on_render() or is_running_on_vercel()
         has_fs = (
             is_running_on_gae()
+            or is_running_on_vercel()
             or bool(os.getenv("GOOGLE_CREDENTIALS_JSON", "").strip())
             or os.getenv("STORAGE_BACKEND", "firestore") != "local"
         )
@@ -200,7 +204,7 @@ def create_app(storage: Any | None = None) -> Flask:
                 "is_gae": is_running_on_gae(),
                 "gcp_project": os.getenv(
                     "GOOGLE_CLOUD_PROJECT",
-                    os.getenv("RENDER_SERVICE_NAME", "local-development"),
+                    os.getenv("VERCEL_PROJECT_PRODUCTION_URL", os.getenv("RENDER_SERVICE_NAME", "cloudbmi-app")),
                 ),
                 "storage_backend": backend_label,
                 "collection": os.getenv("FIRESTORE_COLLECTION", "bmi_records"),

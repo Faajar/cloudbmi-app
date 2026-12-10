@@ -340,12 +340,21 @@ def is_running_on_render() -> bool:
     return bool(os.getenv("RENDER", "").strip())
 
 
+def is_running_on_vercel() -> bool:
+    """True jika berjalan di Vercel Cloud PaaS."""
+    return bool(os.getenv("VERCEL", "").strip())
+
+
 def create_storage() -> FirestoreBMIStorage | LocalJsonBMIStorage:
-    """Memilih backend penyimpanan: Firestore di GAE / saat GOOGLE_CREDENTIALS_JSON diset."""
+    """Memilih backend penyimpanan: Firestore di Cloud / saat GOOGLE_CREDENTIALS_JSON diset."""
     records_col = os.getenv("FIRESTORE_COLLECTION", "bmi_records").strip() or "bmi_records"
     users_col = os.getenv("FIRESTORE_USERS_COLLECTION", "users").strip() or "users"
 
-    if is_running_on_gae() or os.getenv("GOOGLE_CREDENTIALS_JSON", "").strip():
+    if (
+        is_running_on_gae()
+        or is_running_on_vercel()
+        or os.getenv("GOOGLE_CREDENTIALS_JSON", "").strip()
+    ):
         return FirestoreBMIStorage(records_collection=records_col, users_collection=users_col)
 
     backend = os.getenv("STORAGE_BACKEND", "firestore").strip().lower()
